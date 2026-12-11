@@ -104,6 +104,20 @@ $initiales = strtoupper(mb_substr($nomUtilisateur, 0, 2, 'UTF-8'));
                     </a>
                 <?php endif; ?>
 
+                <?php if ($roleUtilisateur === 'administrateur') : ?>
+                    <p class="nav-section">Administration</p>
+                    <a href="<?= app_e($base_url) ?>admin/utilisateurs"
+                       class="<?= $pageCourante === 'admin_utilisateurs' ? 'is-active' : '' ?>"
+                       <?= $pageCourante === 'admin_utilisateurs' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-label"><?= app_icon('shield') ?><span>Utilisateurs &amp; rôles</span></span>
+                    </a>
+                    <a href="<?= app_e($base_url) ?>admin/emails"
+                       class="<?= $pageCourante === 'admin_emails' ? 'is-active' : '' ?>"
+                       <?= $pageCourante === 'admin_emails' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-label"><?= app_icon('mail') ?><span>E-mails simulés</span></span>
+                    </a>
+                <?php endif; ?>
+
                 <?php if ($utilisateurConnecte !== null) : ?>
                     <p class="nav-section">Compte</p>
                     <a href="<?= app_e($base_url) ?>profil"

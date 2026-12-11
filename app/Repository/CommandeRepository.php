@@ -125,6 +125,7 @@ final class CommandeRepository
             "SELECT COUNT(*)
              FROM commandes c
              JOIN clients cl ON cl.id = c.client_id
+             JOIN statuts_commande s ON s.id = c.statut_id
              WHERE {$where}",
             $params
         );
@@ -537,6 +538,10 @@ final class CommandeRepository
         if (isset($filtres['dateFin']) && is_string($filtres['dateFin']) && $filtres['dateFin'] !== '') {
             $conditions[] = 'substr(c.date_commande, 1, 10) <= ?';
             $params[] = $filtres['dateFin'];
+        }
+
+        if (!empty($filtres['enRetardSeulement'])) {
+            $conditions[] = "s.libelle IN ('en_attente', 'payee') AND c.date_commande < datetime('now', '-3 days')";
         }
 
         $where = $conditions !== [] ? implode(' AND ', $conditions) : '1=1';

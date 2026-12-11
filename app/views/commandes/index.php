@@ -138,9 +138,13 @@ ob_start();
             <option value="total_desc" <?= $filtresActifs['tri'] === 'total_desc' ? 'selected' : '' ?>>Total décroissant</option>
             <option value="total_asc" <?= $filtresActifs['tri'] === 'total_asc' ? 'selected' : '' ?>>Total croissant</option>
         </select>
+        <label class="check-row">
+            <input type="checkbox" name="en_retard" value="1" <?= !empty($filtresActifs['en_retard']) ? 'checked' : '' ?>>
+            <span>En retard (&gt; 3 j)</span>
+        </label>
         <?php if ($peutGerer) : ?>
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;">
-                <input type="checkbox" name="supprimees" value="1" <?= $filtresActifs['supprimees'] === '1' ? 'checked' : '' ?>>
+            <label class="check-row">
+                <input type="checkbox" name="supprimees" value="1" <?= !empty($filtresActifs['supprimees']) ? 'checked' : '' ?>>
                 <span>Inclure supprimées</span>
             </label>
         <?php endif; ?>
@@ -240,6 +244,7 @@ ob_start();
                         'date_debut' => $filtresActifs['date_debut'],
                         'date_fin' => $filtresActifs['date_fin'],
                         'supprimees' => $filtresActifs['supprimees'],
+                        'en_retard' => $filtresActifs['en_retard'] ?? '',
                         'tri' => $filtresActifs['tri'],
                         'page' => $p,
                     ], static fn ($v): bool => $v !== '' && $v !== null));

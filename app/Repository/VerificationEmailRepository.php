@@ -117,4 +117,40 @@ final class VerificationEmailRepository
             'expire_le' => (string) $row['expire_le'],
         ];
     }
+
+    /**
+     * One token whatever its state (used by the admin mailbox to label a
+     * link as valid, expired or already consumed).
+     *
+     * @return array{
+     *     id: int,
+     *     utilisateur_id: int,
+     *     email: string,
+     *     expire_le: string,
+     *     utilise_le: string|null
+     * }|null
+     */
+    public function trouverParHash(string $jetonHash): ?array
+    {
+        $row = $this->db->fetchRow(
+            'SELECT id, utilisateur_id, email, expire_le, utilise_le
+             FROM verifications_email
+             WHERE jeton_hash = ?',
+            [$jetonHash]
+        );
+
+        if ($row === null) {
+            return null;
+        }
+
+        $utiliseLe = $row['utilise_le'];
+
+        return [
+            'id' => (int) $row['id'],
+            'utilisateur_id' => (int) $row['utilisateur_id'],
+            'email' => (string) $row['email'],
+            'expire_le' => (string) $row['expire_le'],
+            'utilise_le' => is_string($utiliseLe) && $utiliseLe !== '' ? $utiliseLe : null,
+        ];
+    }
 }

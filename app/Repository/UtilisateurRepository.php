@@ -284,4 +284,89 @@ final class UtilisateurRepository
             [$utilisateurId]
         );
     }
+
+    /**
+     * Every account with its role and verification date (admin screen).
+     *
+     * @return list<array{
+     *     id: int,
+     *     nom: string,
+     *     email: string,
+     *     role_id: int,
+     *     role: string,
+     *     email_verifie_le: string|null
+     * }>
+     */
+    public function listerTous(): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT u.id, u.nom, u.email, u.role_id, r.libelle AS role, u.email_verifie_le
+             FROM utilisateurs u
+             INNER JOIN roles r ON r.id = u.role_id
+             ORDER BY u.nom, u.id'
+        );
+
+        $out = [];
+        foreach ($rows as $row) {
+            $emailVerifieLe = $row['email_verifie_le'];
+
+            $out[] = [
+                'id' => (int) $row['id'],
+                'nom' => (string) $row['nom'],
+                'email' => (string) $row['email'],
+                'role_id' => (int) $row['role_id'],
+                'role' => (string) $row['role'],
+                'email_verifie_le' => is_string($emailVerifieLe) && $emailVerifieLe !== ''
+                    ? $emailVerifieLe
+                    : null,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return list<string> Role labels, sorted for a stable select
+     */
+    public function listerRoles(): array
+    {
+        $rows = $this->db->fetchAll('SELECT libelle FROM roles ORDER BY libelle');
+
+        $out = [];
+        foreach ($rows as $row) {
+            $out[] = (string) $row['libelle'];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Change the role of one account. Only an id and a role id are written:
+     * every other field is untouched.
+     */
+    public function modifierRole(int $utilisateurId, int $roleId): void
+    {
+        $this->db->runQuery(
+            'UPDATE utilisateurs SET role_id = ? WHERE id = ?',
+            [$roleId, $utilisateurId]
+        );
+    }
+
+    /**
+     * Number of administrators other than $utilisateurId.
+     *
+     * Used before demoting an admin so the application always keeps one.
+     */
+    public function compterAdministrateursSauf(int $utilisateurId): int
+    {
+        $valeurs = $this->db->fetchColumn(
+            'SELECT COUNT(*)
+             FROM utilisateurs u
+             INNER JOIN roles r ON r.id = u.role_id
+             WHERE r.libelle = ? AND u.id <> ?',
+            ['administrateur', $utilisateurId]
+        );
+
+        return (int) ($valeurs[0] ?? 0);
+    }
 }

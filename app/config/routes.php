@@ -8,6 +8,8 @@
  * @var \App\Utils\Config $config
  */
 
+use App\Controller\AdminEmailController;
+use App\Controller\AdminUtilisateurController;
 use App\Controller\ClientController;
 use App\Controller\CategorieController;
 use App\Controller\CommandeController;
@@ -22,6 +24,7 @@ use App\Controller\ProfilController;
 use App\Controller\ReinitialisationController;
 use App\Controller\StockController;
 use App\Controller\VerificationEmailController;
+use App\Middleware\AdminMiddleware;
 use App\Middleware\EmailVerifieMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
@@ -98,6 +101,16 @@ $router->group('', function (Router $router) use ($config) {
             $router->post('/corbeille/@entite:[a-z]+/@id:[0-9]+/restaurer', [CorbeilleController::class, 'restaurer']);
             $router->post('/corbeille/@entite:[a-z]+/@id:[0-9]+/supprimer-definitivement', [CorbeilleController::class, 'supprimerDefinitivement']);
         }, [EmailVerifieMiddleware::class]);
+
+        // Administration: reserved to the 'administrateur' role (403 otherwise).
+        $router->group('/admin', function (Router $router): void {
+            $router->get('/utilisateurs', [AdminUtilisateurController::class, 'index']);
+            $router->post('/utilisateurs/@id:[0-9]+/role', [AdminUtilisateurController::class, 'changerRole']);
+            $router->post('/utilisateurs/@id:[0-9]+/renvoyer-verification', [AdminUtilisateurController::class, 'renvoyerVerification']);
+            $router->post('/utilisateurs/@id:[0-9]+/annuler-verification', [AdminUtilisateurController::class, 'annulerVerification']);
+            $router->get('/emails', [AdminEmailController::class, 'index']);
+            $router->post('/emails/valider', [AdminEmailController::class, 'valider']);
+        }, [AdminMiddleware::class]);
 
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);

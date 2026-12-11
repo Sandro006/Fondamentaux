@@ -141,12 +141,12 @@ $app->map('make', function ($class, $params = []) use ($container) {
 $renderErreurHtml = static function (int $code, string $message) use ($app): void {
     $template = $code === 403 ? 'erreurs/403' : 'erreurs/404';
     $html = $app->view()->fetch($template, ['message' => $message]);
-    $app->response()
-        ->clearBody()
-        ->status($code)
-        ->header('Content-Type', 'text/html; charset=UTF-8')
-        ->write($html)
-        ->send();
+    $response = $app->response();
+    $response->clearBody();
+    $response->status($code);
+    $response->header('Content-Type', 'text/html; charset=UTF-8');
+    $response->write($html);
+    $response->send();
 };
 
 $app->map('notFound', function () use ($app, $renderErreurHtml): void {

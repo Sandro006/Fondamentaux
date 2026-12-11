@@ -62,6 +62,7 @@ final class CommandeController
             ? $query['date_fin']
             : '';
         $inclureSupprimes = isset($query['supprimees']) && $query['supprimees'] === '1' && $this->estGestionnaireOuAdmin();
+        $enRetardSeulement = isset($query['en_retard']) && $query['en_retard'] === '1';
         $tri = isset($query['tri']) && is_string($query['tri']) ? $query['tri'] : 'date_desc';
         $pageNum = isset($query['page']) && is_string($query['page']) && ctype_digit($query['page'])
             ? max(1, (int) $query['page'])
@@ -73,6 +74,7 @@ final class CommandeController
             'dateDebut' => $dateDebut !== '' ? $dateDebut : null,
             'dateFin' => $dateFin !== '' ? $dateFin : null,
             'inclureSupprimes' => $inclureSupprimes,
+            'enRetardSeulement' => $enRetardSeulement,
             'tri' => $tri,
         ];
 
@@ -95,6 +97,7 @@ final class CommandeController
                 'date_debut' => $dateDebut,
                 'date_fin' => $dateFin,
                 'supprimees' => $inclureSupprimes ? '1' : '',
+                'en_retard' => $enRetardSeulement ? '1' : '',
                 'tri' => $tri,
             ],
             'pagination' => [

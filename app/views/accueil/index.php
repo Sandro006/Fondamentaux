@@ -8,6 +8,7 @@ require_once dirname(__DIR__) . '/_helpers.php';
 /** @var string $base_url */
 /** @var array<string, mixed> $utilisateur */
 /** @var array<string, int|float> $indicateurs */
+/** @var array{stock_bas: int, ruptures: int, commandes_en_retard: int, delai_retard_jours: int} $alertes */
 /** @var list<array{periode: string, ca: float, nb_commandes: int}> $evolution */
 /** @var list<array{statut: string, nb: int}> $repartition_statuts */
 /** @var list<array{id: int, reference: string, nom: string, quantite_vendue: int, chiffre_affaires: float}> $top_produits */
@@ -24,6 +25,14 @@ $commandes = isset($indicateurs['commandes']) ? (int) $indicateurs['commandes'] 
 $commandesEnAttente = isset($indicateurs['commandes_en_attente']) ? (int) $indicateurs['commandes_en_attente'] : 0;
 $clients = isset($indicateurs['clients']) ? (int) $indicateurs['clients'] : 0;
 $stockBas = isset($indicateurs['stock_bas']) ? (int) $indicateurs['stock_bas'] : 0;
+
+$alertesActives = isset($alertes) && is_array($alertes)
+    ? $alertes
+    : ['stock_bas' => $stockBas, 'ruptures' => 0, 'commandes_en_retard' => 0, 'delai_retard_jours' => 3];
+$alerteStockBas = (int) ($alertesActives['stock_bas'] ?? 0);
+$alerteRuptures = (int) ($alertesActives['ruptures'] ?? 0);
+$alerteEnRetard = (int) ($alertesActives['commandes_en_retard'] ?? 0);
+$delaiRetardJours = (int) ($alertesActives['delai_retard_jours'] ?? 3);
 
 $points = isset($evolution) && is_array($evolution) ? $evolution : [];
 $statutsRepartition = isset($repartition_statuts) && is_array($repartition_statuts) ? $repartition_statuts : [];
@@ -105,6 +114,60 @@ ob_start();
         <input class="input" type="date" name="date_fin" value="<?= app_e($filtresActifs['date_fin']) ?>" aria-label="Date de fin">
         <button type="submit" class="btn btn-secondary btn-sm">Appliquer</button>
     </form>
+</section>
+
+<section class="alerts-grid" aria-label="Alertes">
+    <?php
+    $classeAlerteStock = $alerteRuptures > 0
+        ? 'alert-banner-danger'
+        : ($alerteStockBas > 0 ? 'alert-banner-warning' : 'alert-banner-ok');
+    ?>
+    <article class="alert-banner <?= app_e($classeAlerteStock) ?>" role="status">
+        <div class="alert-banner-body">
+            <span class="alert-banner-icon" aria-hidden="true">
+                <?= app_icon($alerteStockBas > 0 ? 'alert-triangle' : 'check', 18) ?>
+            </span>
+            <div>
+                <p class="alert-banner-title">
+                    <?= $alerteStockBas > 0 ? 'Alerte stock bas' : 'Stock conforme' ?>
+                </p>
+                <p class="alert-banner-text">
+                    <?php if ($alerteStockBas > 0) : ?>
+                        <?= app_e((string) $alerteStockBas) ?> produit(s) sous le seuil d'alerte<?= $alerteRuptures > 0 ? ' (dont ' . app_e((string) $alerteRuptures) . ' en rupture)' : '' ?>.
+                    <?php else : ?>
+                        Aucun produit sous le seuil d'alerte.
+                    <?php endif; ?>
+                </p>
+            </div>
+        </div>
+        <a class="btn btn-secondary btn-sm" href="<?= app_e($base_url) ?>produits?alerte=1">
+            Voir les produits
+        </a>
+    </article>
+
+    <?php $classeAlerteRetard = $alerteEnRetard > 0 ? 'alert-banner-warning' : 'alert-banner-ok'; ?>
+    <article class="alert-banner <?= app_e($classeAlerteRetard) ?>" role="status">
+        <div class="alert-banner-body">
+            <span class="alert-banner-icon" aria-hidden="true">
+                <?= app_icon($alerteEnRetard > 0 ? 'alert' : 'check', 18) ?>
+            </span>
+            <div>
+                <p class="alert-banner-title">
+                    <?= $alerteEnRetard > 0 ? 'Alertes commandes en retard' : 'Commandes à jour' ?>
+                </p>
+                <p class="alert-banner-text">
+                    <?php if ($alerteEnRetard > 0) : ?>
+                        <?= app_e((string) $alerteEnRetard) ?> commande(s) ouverte(s) depuis plus de <?= app_e((string) $delaiRetardJours) ?> jours.
+                    <?php else : ?>
+                        Aucune commande en retard (&gt; <?= app_e((string) $delaiRetardJours) ?> jours).
+                    <?php endif; ?>
+                </p>
+            </div>
+        </div>
+        <a class="btn btn-secondary btn-sm" href="<?= app_e($base_url) ?>commandes?en_retard=1">
+            Voir les commandes
+        </a>
+    </article>
 </section>
 
 <section class="stats stats-dashboard" aria-label="Indicateurs clés">

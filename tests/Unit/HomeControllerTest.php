@@ -38,7 +38,8 @@ final class HomeControllerTest extends TestCase
         $db->exec("INSERT INTO statuts_commande (libelle) VALUES ('en_attente'), ('payee'), ('livree'), ('annulee')");
         $db->exec(
             'CREATE TABLE produits (
-                id INTEGER PRIMARY KEY, stock INTEGER NOT NULL,
+                id INTEGER PRIMARY KEY, reference TEXT, nom TEXT,
+                stock INTEGER NOT NULL,
                 seuil_alerte INTEGER NOT NULL, supprime_le TEXT
             )'
         );
@@ -46,6 +47,13 @@ final class HomeControllerTest extends TestCase
             'CREATE TABLE commandes (
                 id INTEGER PRIMARY KEY, client_id INTEGER, statut_id INTEGER,
                 date_commande TEXT, supprime_le TEXT
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE lignes_commande (
+                id INTEGER PRIMARY KEY, commande_id INTEGER NOT NULL,
+                produit_id INTEGER NOT NULL, quantite INTEGER NOT NULL,
+                prix_unitaire REAL NOT NULL
             )'
         );
         $db->exec(

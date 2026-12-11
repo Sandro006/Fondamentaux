@@ -23,7 +23,7 @@ final class Messages
     public const MOT_DE_PASSE_TROP_LONG = 'Le mot de passe ne peut pas dépasser 72 caractères.';
     public const CONFIRMATION_REQUISE = 'La confirmation du mot de passe est obligatoire.';
     public const CONFIRMATION_DIFFERENTE = 'La confirmation ne correspond pas au mot de passe.';
-    public const INSCRIPTION_SUCCES = 'Compte créé. Vérifiez votre adresse e-mail, puis connectez-vous.';
+    public const INSCRIPTION_SUCCES = 'Compte créé. Vérifiez votre adresse e-mail, puis connectez-vous. et attendez la validation de votre compte (mail) par un administrateur.';
 
     // Connexion / déconnexion
     public const CONNEXION_ECHEC = 'E-mail ou mot de passe incorrect.';
@@ -54,6 +54,14 @@ final class Messages
     public const VERIFICATION_EMAIL_TROP_DE_DEMANDES = 'Trop de demandes. Merci de patienter quelques minutes avant de réessayer.';
     public const VERIFICATION_EMAIL_MEME_ADRESSE = 'C’est déjà l’adresse de votre compte.';
     public const EMAIL_NON_VERIFIE = 'Vérifiez votre adresse e-mail avant d’effectuer cette action.';
+
+    // Administration des comptes
+    public const ADMIN_ROLE_MODIFIE = 'Rôle mis à jour. Il prend effet à la prochaine connexion de l’utilisateur.';
+    public const ADMIN_ROLE_INVALIDE = 'Rôle invalide.';
+    public const ADMIN_DERNIER_ADMIN = 'Impossible de retirer le rôle administrateur au dernier administrateur.';
+    public const ADMIN_VERIFICATION_RENVOYEE = 'Lien de vérification renvoyé.';
+    public const ADMIN_VERIFICATION_ANNULEE = 'Vérification en attente annulée.';
+    public const ADMIN_EMAIL_DEJA_VERIFIE = 'Cette adresse e-mail est déjà vérifiée.';
 
     // Sécurité transversale
     public const CSRF_INVALIDE = 'Le formulaire a expiré ou est invalide. Merci de réessayer.';
