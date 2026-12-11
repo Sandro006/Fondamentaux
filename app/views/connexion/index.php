@@ -85,6 +85,10 @@ ob_start();
     </button>
 </form>
 
+<p class="auth-foot">
+    <a href="<?= app_e($base_url) ?>mot-de-passe-oublie">Mot de passe oublié ?</a>
+</p>
+
 <p class="auth-foot">Pas encore de compte ? <a href="<?= app_e($base_url) ?>inscription">Créer un compte</a></p>
 
 <?php if ($app_env === 'development') : ?>

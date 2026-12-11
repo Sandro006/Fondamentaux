@@ -48,7 +48,8 @@ final class ProduitRepository
      *     description: string|null,
      *     prix_unitaire: float,
      *     stock: int,
-     *     seuil_alerte: int
+     *     seuil_alerte: int,
+     *     supprime_le: string|null
      * }>
      */
     public function listerProduits(array $filtres = []): array
@@ -59,7 +60,7 @@ final class ProduitRepository
         $orderBy = self::TRIS_AUTORISES[$triCle] ?? self::TRIS_AUTORISES['nom_asc'];
 
         $sql = "SELECT p.id, p.categorie_id, c.nom AS categorie_nom, p.reference,
-                       p.nom, p.description, p.prix_unitaire, p.stock, p.seuil_alerte
+                       p.nom, p.description, p.prix_unitaire, p.stock, p.seuil_alerte, p.supprime_le
                 FROM produits p
                 INNER JOIN categories c ON c.id = p.categorie_id
                 WHERE {$where}
@@ -87,6 +88,7 @@ final class ProduitRepository
                 'prix_unitaire' => (float) $row['prix_unitaire'],
                 'stock' => (int) $row['stock'],
                 'seuil_alerte' => (int) $row['seuil_alerte'],
+                'supprime_le' => $row['supprime_le'] !== null ? (string) $row['supprime_le'] : null,
             ];
         }
 
@@ -262,7 +264,10 @@ final class ProduitRepository
      */
     private function construireWhere(array $filtres): array
     {
-        $conditions = ['p.supprime_le IS NULL'];
+        $conditions = [];
+        if (empty($filtres['inclureSupprimes'])) {
+            $conditions[] = 'p.supprime_le IS NULL';
+        }
         $params = [];
 
         if (isset($filtres['recherche']) && is_string($filtres['recherche'])) {
@@ -284,6 +289,8 @@ final class ProduitRepository
             $conditions[] = 'p.stock <= p.seuil_alerte';
         }
 
-        return [implode(' AND ', $conditions), $params];
+        $where = $conditions !== [] ? implode(' AND ', $conditions) : '1=1';
+
+        return [$where, $params];
     }
 }

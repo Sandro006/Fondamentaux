@@ -95,6 +95,23 @@ $initiales = strtoupper(mb_substr($nomUtilisateur, 0, 2, 'UTF-8'));
                    <?= $pageCourante === 'commandes' ? 'aria-current="page"' : '' ?>>
                     <span class="nav-label"><?= app_icon('orders') ?><span>Commandes</span></span>
                 </a>
+                <?php if (in_array($roleUtilisateur, ['gestionnaire', 'administrateur'], true)) : ?>
+                    <p class="nav-section">Suivi</p>
+                    <a href="<?= app_e($base_url) ?>corbeille"
+                       class="<?= $pageCourante === 'corbeille' ? 'is-active' : '' ?>"
+                       <?= $pageCourante === 'corbeille' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-label"><?= app_icon('trash') ?><span>Corbeille</span></span>
+                    </a>
+                <?php endif; ?>
+
+                <?php if ($utilisateurConnecte !== null) : ?>
+                    <p class="nav-section">Compte</p>
+                    <a href="<?= app_e($base_url) ?>profil"
+                       class="<?= $pageCourante === 'profil' ? 'is-active' : '' ?>"
+                       <?= $pageCourante === 'profil' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-label"><?= app_icon('user') ?><span>Mon profil</span></span>
+                    </a>
+                <?php endif; ?>
             </nav>
 
             <div class="sidebar-user">
@@ -149,6 +166,15 @@ $initiales = strtoupper(mb_substr($nomUtilisateur, 0, 2, 'UTF-8'));
             </header>
 
             <main class="content" id="contenu">
+                <?php if ($utilisateurConnecte !== null && ($utilisateurConnecte['email_verifie'] ?? true) !== true) : ?>
+                    <div class="alert alert-warning" role="status" style="margin-bottom: 16px;">
+                        <span class="alert-icon" aria-hidden="true"><?= app_icon('alert', 13) ?></span>
+                        <div>
+                            Votre adresse e-mail n'est pas vérifiée : les actions d'écriture sont bloquées.
+                            <a href="<?= app_e($base_url) ?>verification-email">Gérer la vérification</a>.
+                        </div>
+                    </div>
+                <?php endif; ?>
                 <?= $body ?? '' ?>
             </main>
         </div>

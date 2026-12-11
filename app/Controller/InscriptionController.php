@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Service\InscriptionService;
+use App\Service\VerificationEmailService;
 use App\Utils\CsrfToken;
 use App\Utils\Messages;
 use flight\Engine;
@@ -12,7 +13,8 @@ use flight\Session;
 
 /**
  * GET /inscription  → show the form
- * POST /inscription → validate, create the account, redirect or re-render
+ * POST /inscription → validate, create the account, send the verification
+ *                     link, redirect or re-render
  */
 final class InscriptionController
 {
@@ -21,6 +23,9 @@ final class InscriptionController
 
     /** @var InscriptionService */
     private $service;
+
+    /** @var VerificationEmailService */
+    private $verifications;
 
     /** @var Session */
     private $session;
@@ -31,11 +36,13 @@ final class InscriptionController
     public function __construct(
         Engine $app,
         InscriptionService $service,
+        VerificationEmailService $verifications,
         Session $session,
         CsrfToken $csrf
     ) {
         $this->app = $app;
         $this->service = $service;
+        $this->verifications = $verifications;
         $this->session = $session;
         $this->csrf = $csrf;
     }
@@ -63,6 +70,12 @@ final class InscriptionController
         $resultat = $this->service->inscrire($donnees);
 
         if ($resultat['ok']) {
+            if ($resultat['utilisateurId'] !== null) {
+                // The account exists with email_verifie_le = NULL; the link is
+                // the only way to mark the address as proven.
+                $this->verifications->envoyer($resultat['utilisateurId'], $this->adresseIp());
+            }
+
             $this->session->set('flash_success', Messages::INSCRIPTION_SUCCES);
             $this->app->redirect('/connexion');
             return;
@@ -96,5 +109,13 @@ final class InscriptionController
         $valeur = $donnees[$champ] ?? '';
 
         return is_string($valeur) ? $valeur : '';
+    }
+
+    private function adresseIp(): string
+    {
+        $request = $this->app->request();
+        $ip = isset($request->ip) ? $request->ip : '';
+
+        return is_string($ip) ? $ip : '';
     }
 }

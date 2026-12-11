@@ -108,14 +108,16 @@ final class UtilisateurRepository
      *     role: string,
      *     est_actif: int,
      *     tentatives_echec: int,
-     *     bloque_jusqua: string|null
+     *     bloque_jusqua: string|null,
+     *     email_verifie_le: string|null
      * }|null
      */
     public function trouverParEmail(string $email): ?array
     {
         $row = $this->db->fetchRow(
             'SELECT u.id, u.nom, u.email, u.mot_de_passe_hash, u.role_id,
-                    r.libelle AS role, u.est_actif, u.tentatives_echec, u.bloque_jusqua
+                    r.libelle AS role, u.est_actif, u.tentatives_echec, u.bloque_jusqua,
+                    u.email_verifie_le
              FROM utilisateurs u
              INNER JOIN roles r ON r.id = u.role_id
              WHERE u.email = ?',
@@ -127,6 +129,7 @@ final class UtilisateurRepository
         }
 
         $bloqueJusqua = $row['bloque_jusqua'];
+        $emailVerifieLe = $row['email_verifie_le'];
 
         return [
             'id' => (int) $row['id'],
@@ -138,7 +141,126 @@ final class UtilisateurRepository
             'est_actif' => (int) $row['est_actif'],
             'tentatives_echec' => (int) $row['tentatives_echec'],
             'bloque_jusqua' => is_string($bloqueJusqua) && $bloqueJusqua !== '' ? $bloqueJusqua : null,
+            'email_verifie_le' => is_string($emailVerifieLe) && $emailVerifieLe !== '' ? $emailVerifieLe : null,
         ];
+    }
+
+    /**
+     * Account data needed by the profile page and password change.
+     *
+     * The password hash is included because the service must verify the old
+     * password. The controller only forwards safe fields to the view.
+     *
+     * @return array{
+     *     id: int,
+     *     nom: string,
+     *     email: string,
+     *     mot_de_passe_hash: string,
+     *     role_id: int,
+     *     role: string,
+     *     email_verifie_le: string|null
+     * }|null
+     */
+    public function trouverParId(int $utilisateurId): ?array
+    {
+        $row = $this->db->fetchRow(
+            'SELECT u.id, u.nom, u.email, u.mot_de_passe_hash, u.role_id,
+                    r.libelle AS role, u.email_verifie_le
+             FROM utilisateurs u
+             INNER JOIN roles r ON r.id = u.role_id
+             WHERE u.id = ?',
+            [$utilisateurId]
+        );
+
+        if ($row === null) {
+            return null;
+        }
+
+        $emailVerifieLe = $row['email_verifie_le'];
+
+        return [
+            'id' => (int) $row['id'],
+            'nom' => (string) $row['nom'],
+            'email' => (string) $row['email'],
+            'mot_de_passe_hash' => (string) $row['mot_de_passe_hash'],
+            'role_id' => (int) $row['role_id'],
+            'role' => (string) $row['role'],
+            'email_verifie_le' => is_string($emailVerifieLe) && $emailVerifieLe !== '' ? $emailVerifieLe : null,
+        ];
+    }
+
+    /**
+     * Whether an e-mail belongs to another account than $idIgnore.
+     */
+    public function emailExistePourAutre(string $email, int $idIgnore): bool
+    {
+        $row = $this->db->fetchRow(
+            'SELECT id FROM utilisateurs WHERE email = ? AND id <> ?',
+            [$email, $idIgnore]
+        );
+
+        return $row !== null;
+    }
+
+    /**
+     * Update the two fields a user may edit on their own profile.
+     *
+     * role_id, langue_id and every other column are deliberately absent from
+     * this statement: a profile request can never change them.
+     */
+    public function modifierProfil(int $utilisateurId, string $nom, string $email): void
+    {
+        $this->db->runQuery(
+            'UPDATE utilisateurs SET nom = ?, email = ? WHERE id = ?',
+            [$nom, $email, $utilisateurId]
+        );
+    }
+
+    /**
+     * Update only the display name.
+     *
+     * Used when a new e-mail is waiting for confirmation: the address must
+     * not change before the link is clicked.
+     */
+    public function modifierNom(int $utilisateurId, string $nom): void
+    {
+        $this->db->runQuery(
+            'UPDATE utilisateurs SET nom = ? WHERE id = ?',
+            [$nom, $utilisateurId]
+        );
+    }
+
+    /**
+     * Mark the current address as verified without changing it.
+     */
+    public function marquerEmailVerifieSansChangement(int $utilisateurId, string $verifieLe): void
+    {
+        $this->db->runQuery(
+            'UPDATE utilisateurs SET email_verifie_le = ? WHERE id = ?',
+            [$verifieLe, $utilisateurId]
+        );
+    }
+
+    /**
+     * Replace the address and mark it verified in one statement.
+     */
+    public function marquerEmailVerifie(int $utilisateurId, string $email, string $verifieLe): void
+    {
+        $this->db->runQuery(
+            'UPDATE utilisateurs SET email = ?, email_verifie_le = ? WHERE id = ?',
+            [$email, $verifieLe, $utilisateurId]
+        );
+    }
+
+    /**
+     * Replace the password hash of one account.
+     */
+    public function modifierMotDePasse(int $utilisateurId, string $motDePasseHash): void
+    {
+        $this->db->runQuery(
+            'UPDATE utilisateurs SET mot_de_passe_hash = ? WHERE id = ?',
+            [$motDePasseHash, $utilisateurId]
+        );
     }
 
     /**

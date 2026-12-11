@@ -217,6 +217,12 @@ ob_start();
                                         <button type="submit" class="btn btn-danger btn-sm">Supprimer</button>
                                     </form>
                                 <?php endif; ?>
+                                <?php if ($estSupprimee && $peutGerer) : ?>
+                                    <form method="post" action="<?= app_e($base_url) ?>commandes/<?= app_e((string) $cmd['id']) ?>/restaurer" style="display:inline;">
+                                        <input type="hidden" name="csrf_token" value="<?= app_e($csrf_token) ?>">
+                                        <button type="submit" class="btn btn-primary btn-sm">Restaurer</button>
+                                    </form>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>

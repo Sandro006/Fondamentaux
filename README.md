@@ -95,6 +95,25 @@ Mot de passe de tous les comptes : `Passw0rd!`
 
 > Ces comptes sont réservés à la démonstration : à changer avant tout usage réel.
 
+## Mot de passe oublié et e-mails simulés
+
+Le lien « Mot de passe oublié » de la page de connexion envoie un jeton valable
+**60 minutes** et à usage unique.
+
+Le projet n'utilise pas de serveur SMTP : les e-mails sont **simulés** dans
+`app/log/mails/AAAA-MM-JJ.log` (dossier ignoré par Git). Le service dépend de
+l'interface `App\Service\Mailer` ; `LogMailer` peut être remplacé par un vrai
+transport d'e-mail sans changer la logique métier.
+
+Les jetons sont stockés **hachés** (SHA-256) dans `reinitialisations_mdp` : le
+jeton en clair n'existe que dans le lien de l'e-mail simulé.
+
+Sur une base existante, appliquer la migration :
+
+```powershell
+php runway migrate
+```
+
 ## Structure du dépôt
 
 ```

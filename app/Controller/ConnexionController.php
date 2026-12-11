@@ -85,6 +85,7 @@ final class ConnexionController
                 'email' => $utilisateur['email'],
                 'role_id' => $utilisateur['role_id'],
                 'role' => $utilisateur['role'],
+                'email_verifie' => $utilisateur['email_verifie'],
             ]);
             // Rotate the CSRF token for the authenticated session.
             $this->csrf->regenerer($this->session);

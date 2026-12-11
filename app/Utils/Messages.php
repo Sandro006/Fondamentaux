@@ -23,12 +23,37 @@ final class Messages
     public const MOT_DE_PASSE_TROP_LONG = 'Le mot de passe ne peut pas dépasser 72 caractères.';
     public const CONFIRMATION_REQUISE = 'La confirmation du mot de passe est obligatoire.';
     public const CONFIRMATION_DIFFERENTE = 'La confirmation ne correspond pas au mot de passe.';
-    public const INSCRIPTION_SUCCES = 'Compte créé, vous pouvez vous connecter.';
+    public const INSCRIPTION_SUCCES = 'Compte créé. Vérifiez votre adresse e-mail, puis connectez-vous.';
 
     // Connexion / déconnexion
     public const CONNEXION_ECHEC = 'E-mail ou mot de passe incorrect.';
     public const CONNEXION_BLOQUEE = 'Trop de tentatives échouées. Réessayez dans quelques minutes.';
     public const DECONNEXION_SUCCES = 'Vous êtes déconnecté.';
+
+    // Profil
+    public const PROFIL_MIS_A_JOUR = 'Profil mis à jour.';
+    public const MOT_DE_PASSE_MODIFIE = 'Mot de passe modifié.';
+    public const UTILISATEUR_INTROUVABLE = 'Utilisateur introuvable.';
+    public const ANCIEN_MOT_DE_PASSE_REQUIS = "L'ancien mot de passe est obligatoire.";
+    public const ANCIEN_MOT_DE_PASSE_INCORRECT = "L'ancien mot de passe est incorrect.";
+    public const NOUVEAU_MOT_DE_PASSE_IDENTIQUE = 'Le nouveau mot de passe doit être différent de l’ancien.';
+
+    // Mot de passe oublié / réinitialisation
+    public const MOT_DE_PASSE_OUBLIE_DEMANDE = 'Si ce compte existe, un lien de réinitialisation vient d’être envoyé.';
+    public const MOT_DE_PASSE_OUBLIE_TROP_DE_DEMANDES = 'Trop de demandes. Merci de patienter quelques minutes avant de réessayer.';
+    public const REINITIALISATION_JETON_INVALIDE = 'Ce lien de réinitialisation est invalide, expiré ou déjà utilisé.';
+    public const REINITIALISATION_SUCCES = 'Mot de passe réinitialisé. Vous pouvez maintenant vous connecter.';
+
+    // Vérification de l'adresse e-mail
+    public const VERIFICATION_EMAIL_ENVOYEE = 'Un e-mail de vérification vient d’être envoyé.';
+    public const VERIFICATION_EMAIL_ENVOYEE_NOUVELLE_ADRESSE = 'Un lien de vérification a été envoyé à la nouvelle adresse. Elle ne sera active qu’après confirmation.';
+    public const VERIFICATION_EMAIL_SUCCES = 'Votre adresse e-mail est vérifiée.';
+    public const VERIFICATION_EMAIL_CHANGEMENT_SUCCES = 'Votre nouvelle adresse e-mail est confirmée.';
+    public const VERIFICATION_EMAIL_DEJA_VERIFIEE = 'Votre adresse e-mail est déjà vérifiée.';
+    public const VERIFICATION_EMAIL_JETON_INVALIDE = 'Ce lien de vérification est invalide, expiré ou déjà utilisé.';
+    public const VERIFICATION_EMAIL_TROP_DE_DEMANDES = 'Trop de demandes. Merci de patienter quelques minutes avant de réessayer.';
+    public const VERIFICATION_EMAIL_MEME_ADRESSE = 'C’est déjà l’adresse de votre compte.';
+    public const EMAIL_NON_VERIFIE = 'Vérifiez votre adresse e-mail avant d’effectuer cette action.';
 
     // Sécurité transversale
     public const CSRF_INVALIDE = 'Le formulaire a expiré ou est invalide. Merci de réessayer.';
@@ -70,6 +95,7 @@ final class Messages
     public const PRODUIT_CREE = 'Produit créé.';
     public const PRODUIT_MODIFIE = 'Produit modifié.';
     public const PRODUIT_SUPPRIME = 'Produit supprimé.';
+    public const PRODUIT_RESTAURE = 'Produit restauré.';
 
     // Clients
     public const CLIENT_NOM_REQUIS = 'Le nom du client est obligatoire.';
@@ -109,4 +135,11 @@ final class Messages
     public const COMMANDE_SUPPRESSION_REFUSEE = 'Seule une commande annulée ou livrée peut être supprimée.';
     public const COMMANDE_DEJA_SUPPRIMEE = 'Cette commande est déjà supprimée.';
     public const COMMANDE_NON_SUPPRIMEE = "Cette commande n'est pas supprimée.";
+
+    // Corbeille (suppression définitive réservée aux administrateurs)
+    public const CORBEILLE_SUPPRESSION_DEFINITIVE_CLIENT = 'Client supprimé définitivement.';
+    public const CORBEILLE_SUPPRESSION_DEFINITIVE_PRODUIT = 'Produit supprimé définitivement.';
+    public const CORBEILLE_SUPPRESSION_DEFINITIVE_COMMANDE = 'Commande supprimée définitivement.';
+    public const CORBEILLE_SUPPRESSION_BLOQUEE_CLIENT = 'Impossible de supprimer définitivement ce client : des commandes y sont encore rattachées.';
+    public const CORBEILLE_SUPPRESSION_BLOQUEE_PRODUIT = 'Impossible de supprimer définitivement ce produit : il est référencé par une commande ou un mouvement de stock.';
 }

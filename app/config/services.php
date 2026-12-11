@@ -14,6 +14,8 @@
  * the raw array and no $app. Skip full wiring in that CLI context.
  */
 
+use App\Service\LogMailer;
+use App\Service\Mailer;
 use App\Utils\Config;
 use App\Utils\CsrfToken;
 use App\Utils\DatabaseFactory;
@@ -118,6 +120,8 @@ $container = $container->addRule('*', [
 // Shared rules for classes resolved by name (belt + suspenders)
 $container = $container->addRule(Config::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
+// E-mail boundary: swap LogMailer for a real SMTP mailer later.
+$container = $container->addRule(Mailer::class, ['instanceOf' => LogMailer::class]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
 }
@@ -129,4 +133,44 @@ $app->registerContainerHandler(function ($class, $params) use ($container) {
 // Helper for non-route code: $app->make(SomeClass::class)
 $app->map('make', function ($class, $params = []) use ($container) {
     return $container->create($class, $params);
+});
+
+// ---------------------------------------------------------------------------
+// Custom 403 / 404 HTML error pages (skipped for /api/* routes)
+// ---------------------------------------------------------------------------
+$renderErreurHtml = static function (int $code, string $message) use ($app): void {
+    $template = $code === 403 ? 'erreurs/403' : 'erreurs/404';
+    $html = $app->view()->fetch($template, ['message' => $message]);
+    $app->response()
+        ->clearBody()
+        ->status($code)
+        ->header('Content-Type', 'text/html; charset=UTF-8')
+        ->write($html)
+        ->send();
+};
+
+$app->map('notFound', function () use ($app, $renderErreurHtml): void {
+    $url = (string) $app->request()->url;
+    if (strpos($url, '/api/') === 0 || $url === '/api') {
+        $app->_notFound();
+        return;
+    }
+
+    $renderErreurHtml(404, '');
+});
+
+$app->map('halt', function (int $code = 200, string $message = '', bool $actuallyExit = true) use ($app, $renderErreurHtml): void {
+    $url = (string) $app->request()->url;
+    if (in_array($code, [403, 404], true) && strpos($url, '/api/') !== 0 && $url !== '/api') {
+        if ($app->response()->getHeader('Cache-Control') === null) {
+            $app->response()->cache(0);
+        }
+        $renderErreurHtml($code, $message);
+        if ($actuallyExit === true) {
+            exit();
+        }
+        return;
+    }
+
+    $app->_halt($code, $message, $actuallyExit);
 });

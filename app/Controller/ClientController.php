@@ -46,6 +46,7 @@ final class ClientController
             ? $query['commandes']
             : '';
         $tri = isset($query['tri']) && is_string($query['tri']) ? $query['tri'] : 'nom_asc';
+        $inclureSupprimes = isset($query['supprimees']) && $query['supprimees'] === '1';
         $pageNum = isset($query['page']) && is_string($query['page']) && ctype_digit($query['page'])
             ? max(1, (int) $query['page'])
             : 1;
@@ -53,6 +54,7 @@ final class ClientController
         $filtres = [
             'recherche' => $recherche !== '' ? $recherche : null,
             'commandes' => $commandes !== '' ? $commandes : null,
+            'inclureSupprimes' => $inclureSupprimes,
             'tri' => $tri,
         ];
 
@@ -73,6 +75,7 @@ final class ClientController
             'filtres' => [
                 'q' => $recherche,
                 'commandes' => $commandes,
+                'supprimees' => $inclureSupprimes ? '1' : '',
                 'tri' => $tri,
             ],
             'pagination' => [
@@ -271,6 +274,30 @@ final class ClientController
         $this->service->supprimerClient($clientId);
         $this->session->set('flash_success', Messages::CLIENT_SUPPRIME);
         $this->app->redirect('/clients');
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function restaurer($id): void
+    {
+        if (!$this->exigerConnecte()) {
+            return;
+        }
+        $donnees = $this->app->request()->data->getData();
+        if (!$this->csrf->verifier($this->session, $this->champTexte($donnees, 'csrf_token'))) {
+            $this->app->halt(403, Messages::CSRF_INVALIDE);
+            return;
+        }
+        $clientId = (int) $id;
+        $client = $this->depot->trouverClient($clientId);
+        if ($client === null) {
+            $this->app->halt(404, Messages::CLIENT_INTROUVABLE);
+            return;
+        }
+        $this->depot->restaurerClient($clientId);
+        $this->session->set('flash_success', Messages::CLIENT_RESTORE);
+        $this->app->redirect('/clients?supprimees=1');
     }
 
     private function exigerConnecte(): bool

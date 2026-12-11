@@ -66,6 +66,7 @@ final class ProduitController
             ? (int) $query['categorie']
             : 0;
         $alerteSeulement = isset($query['alerte']) && $query['alerte'] === '1';
+        $inclureSupprimes = isset($query['supprimees']) && $query['supprimees'] === '1' && $this->estGestionnaireOuAdmin();
         $tri = isset($query['tri']) && is_string($query['tri']) ? $query['tri'] : 'nom_asc';
         $pageNum = isset($query['page']) && is_string($query['page']) && ctype_digit($query['page'])
             ? max(1, (int) $query['page'])
@@ -75,6 +76,7 @@ final class ProduitController
             'recherche' => $recherche !== '' ? $recherche : null,
             'categorieId' => $categorieId > 0 ? $categorieId : null,
             'alerteSeulement' => $alerteSeulement,
+            'inclureSupprimes' => $inclureSupprimes,
             'tri' => $tri,
         ];
 
@@ -95,6 +97,7 @@ final class ProduitController
                 'q' => $recherche,
                 'categorie' => $categorieId,
                 'alerte' => $alerteSeulement,
+                'supprimees' => $inclureSupprimes,
                 'tri' => $tri,
             ],
             'pagination' => [
@@ -252,6 +255,31 @@ final class ProduitController
         $this->service->supprimerProduit($produitId);
         $this->session->set('flash_success', Messages::PRODUIT_SUPPRIME);
         $this->app->redirect('/produits');
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function restaurer($id): void
+    {
+        if (!$this->exigerGestionnaireOuAdmin()) {
+            return;
+        }
+
+        $donnees = $this->app->request()->data->getData();
+        if (!$this->csrf->verifier($this->session, $this->champTexte($donnees, 'csrf_token'))) {
+            $this->app->halt(403, Messages::CSRF_INVALIDE);
+            return;
+        }
+
+        $produitId = (int) $id;
+        if (!$this->produits->restaurerProduit($produitId)) {
+            $this->app->halt(404, Messages::PRODUIT_INTROUVABLE);
+            return;
+        }
+
+        $this->session->set('flash_success', Messages::PRODUIT_RESTAURE);
+        $this->app->redirect('/produits?supprimees=1');
     }
 
     /**

@@ -128,12 +128,19 @@ ob_start();
             <span>En alerte uniquement</span>
         </label>
 
+        <?php if ($peutGerer) : ?>
+            <label class="check-row">
+                <input type="checkbox" name="supprimees" value="1" <?= !empty($filtresActifs['supprimees']) ? 'checked' : '' ?>>
+                <span>Inclure supprimés</span>
+            </label>
+        <?php endif; ?>
+
         <button class="btn btn-secondary btn-sm" type="submit">
             <?= app_icon('search', 14) ?>
             <span>Filtrer</span>
         </button>
 
-        <?php if ($filtresActifs['q'] !== '' || $filtresActifs['categorie'] > 0 || !empty($filtresActifs['alerte'])) : ?>
+        <?php if ($filtresActifs['q'] !== '' || $filtresActifs['categorie'] > 0 || !empty($filtresActifs['alerte']) || !empty($filtresActifs['supprimees'])) : ?>
             <a class="chip" href="<?= app_e($base_url) ?>produits">Réinitialiser</a>
         <?php endif; ?>
     </form>
@@ -174,6 +181,9 @@ ob_start();
                             <td>
                                 <div class="cell-main">
                                     <strong><?= app_e($produit['nom']) ?></strong>
+                                    <?php if (!empty($produit['supprime_le'])) : ?>
+                                        <span class="badge badge-danger">Supprimé</span>
+                                    <?php endif; ?>
                                     <?php if (!empty($produit['description'])) : ?>
                                         <small><?= app_e($produit['description']) ?></small>
                                     <?php endif; ?>
@@ -194,20 +204,31 @@ ob_start();
                             </td>
                             <?php if ($peutGerer) : ?>
                                 <td class="row-actions">
-                                    <a class="btn-link" href="<?= app_e($base_url) ?>produits/<?= app_e((string) $produit['id']) ?>/modifier">
-                                        <?= app_icon('edit', 14) ?>
-                                        <span>Modifier</span>
-                                    </a>
-                                    <form class="inline-form js-delete-product"
-                                          method="post"
-                                          action="<?= app_e($base_url) ?>produits/<?= app_e((string) $produit['id']) ?>/supprimer"
-                                          data-nom="<?= app_e($produit['nom']) ?>">
-                                        <input type="hidden" name="csrf_token" value="<?= app_e($csrf_token) ?>">
-                                        <button type="submit" class="danger">
-                                            <?= app_icon('trash', 14) ?>
-                                            <span>Supprimer</span>
-                                        </button>
-                                    </form>
+                                    <?php if (!empty($produit['supprime_le'])) : ?>
+                                        <form class="inline-form"
+                                              method="post"
+                                              action="<?= app_e($base_url) ?>produits/<?= app_e((string) $produit['id']) ?>/restaurer">
+                                            <input type="hidden" name="csrf_token" value="<?= app_e($csrf_token) ?>">
+                                            <button type="submit" class="btn-link">
+                                                <span>Restaurer</span>
+                                            </button>
+                                        </form>
+                                    <?php else : ?>
+                                        <a class="btn-link" href="<?= app_e($base_url) ?>produits/<?= app_e((string) $produit['id']) ?>/modifier">
+                                            <?= app_icon('edit', 14) ?>
+                                            <span>Modifier</span>
+                                        </a>
+                                        <form class="inline-form js-delete-product"
+                                              method="post"
+                                              action="<?= app_e($base_url) ?>produits/<?= app_e((string) $produit['id']) ?>/supprimer"
+                                              data-nom="<?= app_e($produit['nom']) ?>">
+                                            <input type="hidden" name="csrf_token" value="<?= app_e($csrf_token) ?>">
+                                            <button type="submit" class="danger">
+                                                <?= app_icon('trash', 14) ?>
+                                                <span>Supprimer</span>
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
                                 </td>
                             <?php endif; ?>
                         </tr>

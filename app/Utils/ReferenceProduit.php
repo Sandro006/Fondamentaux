@@ -59,7 +59,9 @@ final class ReferenceProduit
      */
     public static function numeroReference(string $reference, string $prefixe): ?int
     {
-        $motif = '/^' . preg_quote(self::normaliserPrefixe($prefixe), '/') . '-([1-9][0-9]*)$/';
+        // References are stored zero-padded ("ECR-042"): accept leading
+        // zeros but reject a zero sequence ("ECR-000").
+        $motif = '/^' . preg_quote(self::normaliserPrefixe($prefixe), '/') . '-0*([1-9][0-9]*)$/';
 
         if (preg_match($motif, strtoupper(trim($reference)), $correspondances) !== 1) {
             return null;

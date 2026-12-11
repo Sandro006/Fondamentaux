@@ -18,6 +18,8 @@ DROP TABLE IF EXISTS commandes;
 DROP TABLE IF EXISTS produits;
 DROP TABLE IF EXISTS categories;
 DROP TABLE IF EXISTS clients;
+DROP TABLE IF EXISTS demandes_reinitialisation;
+DROP TABLE IF EXISTS verifications_email;
 DROP TABLE IF EXISTS reinitialisations_mdp;
 DROP TABLE IF EXISTS utilisateurs;
 DROP TABLE IF EXISTS types_action;
@@ -85,6 +87,35 @@ CREATE TABLE reinitialisations_mdp (
     cree_le        TEXT    NOT NULL,
     FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE
 );
+
+CREATE INDEX idx_reinitialisations_mdp_utilisateur ON reinitialisations_mdp(utilisateur_id);
+
+-- Limitation des demandes : seuls des hachages sont stockés (anti-énumération).
+CREATE TABLE demandes_reinitialisation (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    email_hash TEXT    NOT NULL,
+    ip_hash    TEXT    NOT NULL,
+    cree_le    TEXT    NOT NULL
+);
+
+CREATE INDEX idx_demandes_reinitialisation_email ON demandes_reinitialisation(email_hash, cree_le);
+
+CREATE INDEX idx_demandes_reinitialisation_ip ON demandes_reinitialisation(ip_hash, cree_le);
+
+-- Vérification de l'adresse e-mail : jeton haché, à usage unique.
+-- email = adresse à prouver (l'adresse actuelle ou une nouvelle en attente).
+CREATE TABLE verifications_email (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL,
+    email          TEXT    NOT NULL,
+    jeton_hash     TEXT    NOT NULL UNIQUE,
+    expire_le      TEXT    NOT NULL,
+    utilise_le     TEXT,
+    cree_le        TEXT    NOT NULL,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_verifications_email_utilisateur ON verifications_email(utilisateur_id);
 
 -- ---------------------------------------------------------------------
 -- 3. CLIENTS (supprime_le : suppression logique / corbeille)
@@ -232,22 +263,22 @@ VALUES
      '$2y$12$dbN96Gjb7nODSNCuxRjSlOqjflr0Gq8nm7xkNZbxCFzPMfJiNxFOa',
      (SELECT id FROM roles WHERE libelle = 'administrateur'),
      (SELECT id FROM langues WHERE code = 'fr'),
-     1, 1, NULL, 0, NULL, '2026-01-01 00:00:00'),
+     1, 1, '2026-01-01 00:00:00', 0, NULL, '2026-01-01 00:00:00'),
     ('Gestionnaire', 'gestion@papeterie.test',
      '$2y$12$dbN96Gjb7nODSNCuxRjSlOqjflr0Gq8nm7xkNZbxCFzPMfJiNxFOa',
      (SELECT id FROM roles WHERE libelle = 'gestionnaire'),
      (SELECT id FROM langues WHERE code = 'fr'),
-     1, 1, NULL, 0, NULL, '2026-01-01 00:00:00'),
+     1, 1, '2026-01-01 00:00:00', 0, NULL, '2026-01-01 00:00:00'),
     ('Lala', 'lala@papeterie.test',
      '$2y$12$dbN96Gjb7nODSNCuxRjSlOqjflr0Gq8nm7xkNZbxCFzPMfJiNxFOa',
      (SELECT id FROM roles WHERE libelle = 'utilisateur'),
      (SELECT id FROM langues WHERE code = 'fr'),
-     1, 1, NULL, 0, NULL, '2026-01-01 00:00:00'),
+     1, 1, '2026-01-01 00:00:00', 0, NULL, '2026-01-01 00:00:00'),
     ('Toky', 'toky@papeterie.test',
      '$2y$12$dbN96Gjb7nODSNCuxRjSlOqjflr0Gq8nm7xkNZbxCFzPMfJiNxFOa',
      (SELECT id FROM roles WHERE libelle = 'utilisateur'),
      (SELECT id FROM langues WHERE code = 'fr'),
-     1, 1, NULL, 0, NULL, '2026-01-01 00:00:00');
+     1, 1, '2026-01-01 00:00:00', 0, NULL, '2026-01-01 00:00:00');
 
 INSERT INTO statuts_commande (libelle) VALUES
 ('en_attente'), ('payee'), ('livree'), ('annulee');

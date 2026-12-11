@@ -43,7 +43,14 @@ final class ConnexionService
      * @return array{
      *     ok: bool,
      *     erreur: string|null,
-     *     utilisateur: array{id: int, nom: string, email: string, role_id: int, role: string}|null
+     *     utilisateur: array{
+     *         id: int,
+     *         nom: string,
+     *         email: string,
+     *         role_id: int,
+     *         role: string,
+     *         email_verifie: bool
+     *     }|null
      * }
      */
     public function connecter(string $email, string $motDePasse): array
@@ -102,6 +109,7 @@ final class ConnexionService
                 'email' => $utilisateur['email'],
                 'role_id' => $utilisateur['role_id'],
                 'role' => $utilisateur['role'],
+                'email_verifie' => $utilisateur['email_verifie_le'] !== null,
             ],
         ];
     }

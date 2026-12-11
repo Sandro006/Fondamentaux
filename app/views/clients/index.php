@@ -9,13 +9,13 @@ require_once dirname(__DIR__) . '/_helpers.php';
 /** @var string $csp_nonce */
 /** @var string $csrf_token */
 /** @var list<array{id:int,nom:string,prenom:?string,email:?string,telephone:?string,adresse:?string,cree_le:string,supprime_le:?string,nb_commandes:int}> $clients */
-/** @var array{q: string, commandes: string, tri: string} $filtres */
+/** @var array{q: string, commandes: string, supprimees?: string, tri: string} $filtres */
 /** @var array{page: int, total: int, total_pages: int} $pagination */
 /** @var string|null $message */
 /** @var string|null $erreur */
 
 $liste = isset($clients) && is_array($clients) ? $clients : [];
-$filtresActifs = isset($filtres) && is_array($filtres) ? $filtres : ['q' => '', 'commandes' => '', 'tri' => 'nom_asc'];
+$filtresActifs = isset($filtres) && is_array($filtres) ? $filtres : ['q' => '', 'commandes' => '', 'supprimees' => '', 'tri' => 'nom_asc'];
 $pag = isset($pagination) && is_array($pagination) ? $pagination : ['page' => 1, 'total' => count($liste), 'total_pages' => 1];
 
 ob_start();
@@ -100,12 +100,17 @@ ob_start();
             <option value="commandes_desc" <?= $filtresActifs['tri'] === 'commandes_desc' ? 'selected' : '' ?>>Plus de commandes</option>
         </select>
 
+        <label class="check-row">
+            <input type="checkbox" name="supprimees" value="1" <?= !empty($filtresActifs['supprimees']) ? 'checked' : '' ?>>
+            <span>Inclure supprimés</span>
+        </label>
+
         <button class="btn btn-secondary btn-sm" type="submit">
             <?= app_icon('search', 14) ?>
             <span>Filtrer</span>
         </button>
 
-        <?php if ($filtresActifs['q'] !== '' || $filtresActifs['commandes'] !== '' || $filtresActifs['tri'] !== 'nom_asc') : ?>
+        <?php if ($filtresActifs['q'] !== '' || $filtresActifs['commandes'] !== '' || !empty($filtresActifs['supprimees']) || $filtresActifs['tri'] !== 'nom_asc') : ?>
             <a class="chip" href="<?= app_e($base_url) ?>clients">Réinitialiser</a>
         <?php endif; ?>
     </form>
@@ -141,6 +146,9 @@ ob_start();
                                     <a href="<?= app_e($base_url) ?>clients/<?= app_e((string) $c['id']) ?>">
                                         <strong><?= app_e($nomComplet) ?></strong>
                                     </a>
+                                    <?php if ($c['supprime_le'] !== null) : ?>
+                                        <span class="badge badge-danger">Supprimé</span>
+                                    <?php endif; ?>
                                     <?php if (!empty($c['adresse'])) : ?>
                                         <small><?= app_e($c['adresse']) ?></small>
                                     <?php endif; ?>
@@ -154,23 +162,34 @@ ob_start();
                                 </span>
                             </td>
                             <td class="row-actions">
-                                <a class="btn-link" href="<?= app_e($base_url) ?>clients/<?= app_e((string) $c['id']) ?>">
-                                    <span>Détails</span>
-                                </a>
-                                <a class="btn-link" href="<?= app_e($base_url) ?>clients/<?= app_e((string) $c['id']) ?>/modifier">
-                                    <?= app_icon('edit', 14) ?>
-                                    <span>Modifier</span>
-                                </a>
-                                <form class="inline-form js-delete-client"
-                                      method="post"
-                                      action="<?= app_e($base_url) ?>clients/<?= app_e((string) $c['id']) ?>/supprimer"
-                                      data-nom="<?= app_e($nomComplet) ?>">
-                                    <input type="hidden" name="csrf_token" value="<?= app_e($csrf_token) ?>">
-                                    <button type="submit" class="danger">
-                                        <?= app_icon('trash', 14) ?>
-                                        <span>Supprimer</span>
-                                    </button>
-                                </form>
+                                <?php if ($c['supprime_le'] !== null) : ?>
+                                    <form class="inline-form"
+                                          method="post"
+                                          action="<?= app_e($base_url) ?>clients/<?= app_e((string) $c['id']) ?>/restaurer">
+                                        <input type="hidden" name="csrf_token" value="<?= app_e($csrf_token) ?>">
+                                        <button type="submit" class="btn-link">
+                                            <span>Restaurer</span>
+                                        </button>
+                                    </form>
+                                <?php else : ?>
+                                    <a class="btn-link" href="<?= app_e($base_url) ?>clients/<?= app_e((string) $c['id']) ?>">
+                                        <span>Détails</span>
+                                    </a>
+                                    <a class="btn-link" href="<?= app_e($base_url) ?>clients/<?= app_e((string) $c['id']) ?>/modifier">
+                                        <?= app_icon('edit', 14) ?>
+                                        <span>Modifier</span>
+                                    </a>
+                                    <form class="inline-form js-delete-client"
+                                          method="post"
+                                          action="<?= app_e($base_url) ?>clients/<?= app_e((string) $c['id']) ?>/supprimer"
+                                          data-nom="<?= app_e($nomComplet) ?>">
+                                        <input type="hidden" name="csrf_token" value="<?= app_e($csrf_token) ?>">
+                                        <button type="submit" class="danger">
+                                            <?= app_icon('trash', 14) ?>
+                                            <span>Supprimer</span>
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>
