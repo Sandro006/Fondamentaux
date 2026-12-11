@@ -86,4 +86,27 @@ final class Messages
     public const STOCK_QUANTITE_INVALIDE = 'La quantité doit être un entier strictement positif.';
     public const STOCK_INSUFFISANT = 'Stock insuffisant pour effectuer ce retrait (le stock ne peut pas devenir négatif).';
     public const STOCK_MIS_A_JOUR = 'Stock mis à jour.';
+
+    // Commandes
+    public const COMMANDE_INTROUVABLE = 'Commande introuvable.';
+    public const COMMANDE_CLIENT_REQUIS = 'Le client est obligatoire.';
+    public const COMMANDE_CLIENT_INVALIDE = 'Le client sélectionné est invalide ou supprimé.';
+    public const COMMANDE_LIGNES_REQUISES = 'La commande doit contenir au moins une ligne de produit.';
+    public const COMMANDE_PRODUIT_REQUIS = 'Le produit est obligatoire.';
+    public const COMMANDE_PRODUIT_INVALIDE = 'Le produit sélectionné est introuvable ou supprimé.';
+    public const COMMANDE_QUANTITE_REQUISE = 'La quantité est obligatoire.';
+    public const COMMANDE_QUANTITE_INVALIDE = 'La quantité doit être un entier strictement positif.';
+    public const COMMANDE_QUANTITE_TROP_ELEVEE = 'La quantité ne peut pas dépasser 100 000 unités.';
+    public const COMMANDE_STOCK_INSUFFISANT = 'Stock insuffisant pour un ou plusieurs produits demandés.';
+    public const COMMANDE_NOTE_TROP_LONGUE = 'La note ne peut pas dépasser 255 caractères.';
+    public const COMMANDE_STATUT_INVALIDE = 'Le statut demandé est invalide.';
+    public const COMMANDE_TRANSITION_INVALIDE = 'Ce changement de statut n’est pas autorisé pour cette commande.';
+    public const COMMANDE_CREEE = 'Commande créée.';
+    public const COMMANDE_STATUT_MODIFIE = 'Statut de la commande mis à jour.';
+    public const COMMANDE_ANNULEE = 'Commande annulée et stock restauré.';
+    public const COMMANDE_SUPPRIMEE = 'Commande supprimée.';
+    public const COMMANDE_RESTAUREE = 'Commande restaurée.';
+    public const COMMANDE_SUPPRESSION_REFUSEE = 'Seule une commande annulée ou livrée peut être supprimée.';
+    public const COMMANDE_DEJA_SUPPRIMEE = 'Cette commande est déjà supprimée.';
+    public const COMMANDE_NON_SUPPRIMEE = "Cette commande n'est pas supprimée.";
 }

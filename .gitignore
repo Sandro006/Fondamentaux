@@ -2,7 +2,7 @@
 /composer.lock
 /.vscode/
 /.vagrant/
-/.runway-creds.json
+/.runway-creds.json 
 /app/config/config.php
 /.env
 /database.sqlite
@@ -18,3 +18,4 @@
 /tests
 /tests
 /tests
+Flightphp-Avancement-20261208.md

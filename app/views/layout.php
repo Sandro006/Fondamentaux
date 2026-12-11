@@ -48,11 +48,19 @@ $initiales = strtoupper(mb_substr($nomUtilisateur, 0, 2, 'UTF-8'));
 
             <nav class="nav" aria-label="Navigation principale">
                 <p class="nav-section">Pilotage</p>
-                <a href="<?= app_e($base_url) ?>"
-                   class="<?= $pageCourante === 'accueil' ? 'is-active' : '' ?>"
-                   <?= $pageCourante === 'accueil' ? 'aria-current="page"' : '' ?>>
-                    <span class="nav-label"><?= app_icon('dashboard') ?><span>Tableau de bord</span></span>
-                </a>
+                <?php if ($roleUtilisateur === 'utilisateur') : ?>
+                    <a href="<?= app_e($base_url) ?>commandes/nouvelle"
+                       class="<?= $pageCourante === 'commandes_nouvelle' ? 'is-active' : '' ?>"
+                       <?= $pageCourante === 'commandes_nouvelle' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-label"><?= app_icon('plus') ?><span>Nouvelle commande</span></span>
+                    </a>
+                <?php else : ?>
+                    <a href="<?= app_e($base_url) ?>"
+                       class="<?= $pageCourante === 'accueil' ? 'is-active' : '' ?>"
+                       <?= $pageCourante === 'accueil' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-label"><?= app_icon('dashboard') ?><span>Tableau de bord</span></span>
+                    </a>
+                <?php endif; ?>
 
                 <p class="nav-section">Gestion</p>
                 <a href="<?= app_e($base_url) ?>posts"
@@ -60,10 +68,11 @@ $initiales = strtoupper(mb_substr($nomUtilisateur, 0, 2, 'UTF-8'));
                    <?= $pageCourante === 'posts' ? 'aria-current="page"' : '' ?>>
                     <span class="nav-label"><?= app_icon('posts') ?><span>Posts</span></span>
                 </a>
-                <span class="nav-disabled" aria-disabled="true">
+                <a href="<?= app_e($base_url) ?>clients"
+                   class="<?= $pageCourante === 'clients' ? 'is-active' : '' ?>"
+                   <?= $pageCourante === 'clients' ? 'aria-current="page"' : '' ?>>
                     <span class="nav-label"><?= app_icon('clients') ?><span>Clients</span></span>
-                    <span class="count">à venir</span>
-                </span>
+                </a>
                 <a href="<?= app_e($base_url) ?>produits"
                    class="<?= $pageCourante === 'produits' ? 'is-active' : '' ?>"
                    <?= $pageCourante === 'produits' ? 'aria-current="page"' : '' ?>>
@@ -81,10 +90,11 @@ $initiales = strtoupper(mb_substr($nomUtilisateur, 0, 2, 'UTF-8'));
                         <span class="nav-label"><?= app_icon('inbox') ?><span>Stock</span></span>
                     </a>
                 <?php endif; ?>
-                <span class="nav-disabled" aria-disabled="true">
+                <a href="<?= app_e($base_url) ?>commandes"
+                   class="<?= $pageCourante === 'commandes' ? 'is-active' : '' ?>"
+                   <?= $pageCourante === 'commandes' ? 'aria-current="page"' : '' ?>>
                     <span class="nav-label"><?= app_icon('orders') ?><span>Commandes</span></span>
-                    <span class="count">à venir</span>
-                </span>
+                </a>
             </nav>
 
             <div class="sidebar-user">

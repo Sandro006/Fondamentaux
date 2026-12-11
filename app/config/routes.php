@@ -10,6 +10,7 @@
 
 use App\Controller\ClientController;
 use App\Controller\CategorieController;
+use App\Controller\CommandeController;
 use App\Controller\ConnexionController;
 use App\Controller\HomeController;
 use App\Controller\InscriptionController;
@@ -45,6 +46,7 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/clients', [ClientController::class, 'lister']);
         $router->get('/clients/creer', [ClientController::class, 'afficherFormulaireCreation']);
         $router->post('/clients/creer', [ClientController::class, 'creer']);
+        $router->get('/clients/@id:[0-9]+', [ClientController::class, 'afficherDetail']);
         $router->get('/clients/@id:[0-9]+/modifier', [ClientController::class, 'afficherFormulaireModification']);
         $router->post('/clients/@id:[0-9]+/modifier', [ClientController::class, 'modifier']);
         $router->post('/clients/@id:[0-9]+/supprimer', [ClientController::class, 'supprimer']);
@@ -58,6 +60,14 @@ $router->group('', function (Router $router) use ($config) {
 
         $router->get('/stock', [StockController::class, 'index']);
         $router->post('/stock/@id:[0-9]+/ajuster', [StockController::class, 'ajuster']);
+
+        $router->get('/commandes', [CommandeController::class, 'lister']);
+        $router->get('/commandes/nouvelle', [CommandeController::class, 'afficherFormulaire']);
+        $router->post('/commandes/nouvelle', [CommandeController::class, 'creer']);
+        $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'detail']);
+        $router->post('/commandes/@id:[0-9]+/statut', [CommandeController::class, 'changerStatut']);
+        $router->post('/commandes/@id:[0-9]+/supprimer', [CommandeController::class, 'supprimer']);
+        $router->post('/commandes/@id:[0-9]+/restaurer', [CommandeController::class, 'restaurer']);
 
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
