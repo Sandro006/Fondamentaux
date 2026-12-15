@@ -8,6 +8,7 @@
  * @var \App\Utils\Config $config
  */
 
+use App\Api\V1\CommandeControllerV1;
 use App\Controller\AdminEmailController;
 use App\Controller\AdminUtilisateurController;
 use App\Controller\ClientController;
@@ -115,6 +116,12 @@ $router->group('', function (Router $router) use ($config) {
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
+
+            // Versioned JSON API (TP Webservice). All versions share CommandeModel.
+            $router->group('/v1', function (Router $router): void {
+                $router->get('/commandes', [CommandeControllerV1::class, 'lister']);
+                $router->get('/commandes/@id:[0-9]+', [CommandeControllerV1::class, 'lire']);
+            });
         });
     }
 }, [SecurityHeadersMiddleware::class]);
