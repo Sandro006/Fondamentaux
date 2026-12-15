@@ -50,6 +50,15 @@ final class CommandeModelTest extends TestCase
         $this->assertSame(1, (int) $commandes[0]['client_id']);
     }
 
+    public function testListerRetourneUnTableauVideSansCommande(): void
+    {
+        $commandes = $this->model->lister();
+
+        $this->assertSame([], $commandes);
+        // L'API renvoie ce tableau vide tel quel : "[]" est un JSON valide.
+        $this->assertSame('[]', json_encode($commandes));
+    }
+
     public function testTrouverRetourneLaCommandeOuNull(): void
     {
         $id = $this->model->creer([
