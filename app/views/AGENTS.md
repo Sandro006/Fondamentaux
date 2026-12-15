@@ -1,33 +1,23 @@
-# AGENTS — Views (Twig)
+# AGENTS — Views (PHP)
 
 Read root [AGENTS.md](../../AGENTS.md) first. Security: [SECURITY.md](../../SECURITY.md).
 
 ## Purpose
 
-HTML (and fragments) only. **Twig** under `app/views/`. No PHP view files for new UI.
+HTML (and fragments) only. **PHP** templates under `app/views/`.
 
 ## Nuances (easy to get wrong)
 
-1. **Engine:** Twig is registered in `services.php`. Controllers call `$app->render('name', $data)` which maps to Twig (`.twig` optional in the name).
-2. **Layout:** extend `layout.twig` for full pages:
-
-   ```twig
-   {% extends 'layout.twig' %}
-   {% block title %}…{% endblock %}
-   {% block body %}…{% endblock %}
-   ```
-
-3. **Globals available:** `csp_nonce`, `app_env`, `base_url` (from services). Prefer these over hardcoding hosts.
-4. **Escaping:** Twig escapes by default. **Do not** use `|raw` unless content is trusted and you accept XSS risk (see SECURITY.md).
+1. **Engine:** Native `flight\template\View` with `flight.views.extension = '.php'`. Controllers call `$app->render('name', $data)` which maps to `app/views/name.php`.
+2. **Layouts:** `layout.php` (application shell) and `auth.php` (login/register). Pages buffer `$body` (and `$breadcrumb`, `$head`, `$aside`, `$scripts`) with `ob_start()` / `ob_get_clean()` and call `$this->render('layout', [...])`.
+3. **Globals available:** `csp_nonce`, `app_env`, `base_url`, `utilisateur_connecte`, `csrf_token` (from `services.php`). Prefer these over hardcoding hosts.
+4. **Escaping & icons:** Require `_helpers.php` and always escape dynamic output with `app_e($value)`. Use `app_icon('name')` for inline CSP-safe SVG icons.
 5. **No business logic:** no DB calls, no `$_ENV`, no Flight facades in templates. Pass data from the controller.
-6. **Links:** `{{ base_url }}posts` — Twig global is always normalized with a trailing slash (`Config::baseUrl()`), so `/` or `/myapp` both join correctly.
-7. **CSP:** if you add inline `<script>` or `<style>`, attach `nonce="{{ csp_nonce }}"` and keep `SecurityHeadersMiddleware` in mind.
-8. **Cache:** production uses `app/cache/twig`; debug disables cache. Do not commit compiled cache artifacts.
-9. **Partials:** use `{% include %}` / `{% embed %}`; keep names clear (`posts/_row.twig`).
-10. **JSON APIs** do not use Twig — controllers return `$app->json(...)`.
+6. **Links:** `<?= app_e($base_url) ?>posts` — global is always normalized with a trailing slash (`Config::baseUrl()`), so `/` or `/myapp` both join correctly.
+7. **CSP:** if you add inline `<script>` or `<style>`, attach `nonce="<?= app_e($csp_nonce) ?>"` and keep `SecurityHeadersMiddleware` in mind.
+8. **JSON APIs** do not use views — controllers return `$app->json(...)`.
 
 ## Do not
 
-- Add Latte, Blade, or raw PHP templates as a second system.
 - Put secrets or env dumps in templates for “debugging” on shared environments.
-- Disable autoescape globally.
+- Output unescaped user input without `app_e()`.

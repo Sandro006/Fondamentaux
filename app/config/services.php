@@ -4,7 +4,7 @@
  * Services + Dice DI wiring.
  *
  * Bootstrap (web) provides:
- *   @var \flight\Engine<object> $app
+ *   @var \flight\Engine $app
  *   @var \App\Utils\Config      $config
  *   @var string                 $projectRoot
  *   @var string                 $ds
@@ -14,7 +14,10 @@
  * the raw array and no $app. Skip full wiring in that CLI context.
  */
 
+use App\Service\LogMailer;
+use App\Service\Mailer;
 use App\Utils\Config;
+use App\Utils\CsrfToken;
 use App\Utils\DatabaseFactory;
 use Dice\Dice;
 use flight\database\SimplePdo;
@@ -22,8 +25,6 @@ use flight\debug\tracy\TracyExtensionLoader;
 use flight\Engine;
 use flight\Session;
 use Tracy\Debugger;
-use Twig\Environment;
-use Twig\Loader\FilesystemLoader;
 
 // Runway loads config.php then services.php for config:get/set. No Engine yet.
 if (!isset($app) || !($app instanceof Engine) || !($config instanceof Config)) {
@@ -63,34 +64,13 @@ if (DatabaseFactory::isEnabled($config)) {
 }
 
 // ---------------------------------------------------------------------------
-// Twig
+// Views (PHP natif via flight\template\View)
 // ---------------------------------------------------------------------------
-$viewsPath = $projectRoot . $ds . 'app' . $ds . 'views';
-$twigCache = $projectRoot . $ds . 'app' . $ds . 'cache' . $ds . 'twig';
-if (!is_dir($twigCache)) {
-    mkdir($twigCache, 0775, true);
-}
-
-$loader = new FilesystemLoader($viewsPath);
-$twig = new Environment($loader, [
-    'cache' => $config->isDebug() ? false : $twigCache,
-    'debug' => $config->isDebug(),
-    'auto_reload' => $config->isDebug(),
-]);
-
-$twig->addGlobal('csp_nonce', $nonce);
-$twig->addGlobal('app_env', $config->env());
-// Always trailing slash so {{ base_url }}posts joins correctly under subpaths
-$twig->addGlobal('base_url', $config->baseUrl());
-
-// Map Flight render → Twig (single documented view path)
-$app->map('render', function (string $template, array $data = []) use ($app, $twig) {
-    // Allow "welcome" or "welcome.twig"
-    if (substr($template, -5) !== '.twig') {
-        $template .= '.twig';
-    }
-    $app->response()->write($twig->render($template, $data));
-});
+$view = $app->view();
+$view->set('csp_nonce', $nonce);
+$view->set('app_env', $config->env());
+// Always trailing slash so $base_url . 'posts' joins correctly under subpaths
+$view->set('base_url', $config->baseUrl());
 
 // ---------------------------------------------------------------------------
 // Session (flightphp/session)
@@ -109,6 +89,14 @@ if (PHP_SAPI === 'cli') {
 }
 $session = new Session($sessionOptions);
 
+// Auth state for the layout (header menu / logout form). Controllers pass
+// their own csrf_token when they render a form.
+$utilisateurConnecte = $session->get('utilisateur');
+$view->set('utilisateur_connecte', $utilisateurConnecte);
+if (is_array($utilisateurConnecte)) {
+    $view->set('csrf_token', (new CsrfToken())->token($session));
+}
+
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
 // ---------------------------------------------------------------------------
@@ -118,7 +106,6 @@ $container = new Dice();
 $substitutions = [
     Engine::class => $app,
     Config::class => $config,
-    Environment::class => $twig,
     Session::class => $session,
 ];
 
@@ -132,8 +119,9 @@ $container = $container->addRule('*', [
 
 // Shared rules for classes resolved by name (belt + suspenders)
 $container = $container->addRule(Config::class, ['shared' => true]);
-$container = $container->addRule(Environment::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
+// E-mail boundary: swap LogMailer for a real SMTP mailer later.
+$container = $container->addRule(Mailer::class, ['instanceOf' => LogMailer::class]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
 }
@@ -145,4 +133,44 @@ $app->registerContainerHandler(function ($class, $params) use ($container) {
 // Helper for non-route code: $app->make(SomeClass::class)
 $app->map('make', function ($class, $params = []) use ($container) {
     return $container->create($class, $params);
+});
+
+// ---------------------------------------------------------------------------
+// Custom 403 / 404 HTML error pages (skipped for /api/* routes)
+// ---------------------------------------------------------------------------
+$renderErreurHtml = static function (int $code, string $message) use ($app): void {
+    $template = $code === 403 ? 'erreurs/403' : 'erreurs/404';
+    $html = $app->view()->fetch($template, ['message' => $message]);
+    $response = $app->response();
+    $response->clearBody();
+    $response->status($code);
+    $response->header('Content-Type', 'text/html; charset=UTF-8');
+    $response->write($html);
+    $response->send();
+};
+
+$app->map('notFound', function () use ($app, $renderErreurHtml): void {
+    $url = (string) $app->request()->url;
+    if (strpos($url, '/api/') === 0 || $url === '/api') {
+        $app->_notFound();
+        return;
+    }
+
+    $renderErreurHtml(404, '');
+});
+
+$app->map('halt', function (int $code = 200, string $message = '', bool $actuallyExit = true) use ($app, $renderErreurHtml): void {
+    $url = (string) $app->request()->url;
+    if (in_array($code, [403, 404], true) && strpos($url, '/api/') !== 0 && $url !== '/api') {
+        if ($app->response()->getHeader('Cache-Control') === null) {
+            $app->response()->cache(0);
+        }
+        $renderErreurHtml($code, $message);
+        if ($actuallyExit === true) {
+            exit();
+        }
+        return;
+    }
+
+    $app->_halt($code, $message, $actuallyExit);
 });
