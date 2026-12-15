@@ -64,7 +64,7 @@ final class CommandeControllerV1
             return;
         }
 
-        $id = $this->model->creer($data);
+        $id = $this->model->creer($this->normaliser($data));
         $this->app->response()->header('Location', '/api/v1/commandes/' . $id);
         $this->reponse->ok($this->model->trouver($id), 201);
     }
@@ -91,7 +91,7 @@ final class CommandeControllerV1
             return;
         }
 
-        $this->model->modifier($commandeId, $data);
+        $this->model->modifier($commandeId, $this->normaliser($data));
         $this->reponse->ok($this->model->trouver($commandeId));
     }
 
@@ -140,5 +140,31 @@ final class CommandeControllerV1
         }
 
         return $manquants === [] ? null : 'Champs obligatoires manquants : ' . implode(', ', $manquants);
+    }
+
+    /**
+     * Casts the request payload to the shape expected by CommandeModel.
+     * Field-by-field validation arrives in partie 5.
+     *
+     * @param array<string, mixed> $data
+     * @return array{client_id: int, date_commande: string, statut_id: int, utilisateur_id?: int|null, note?: string|null}
+     */
+    private function normaliser(array $data): array
+    {
+        $normalisee = [
+            'client_id' => (int) $data['client_id'],
+            'date_commande' => (string) $data['date_commande'],
+            'statut_id' => (int) $data['statut_id'],
+        ];
+
+        if (isset($data['utilisateur_id']) && $data['utilisateur_id'] !== '') {
+            $normalisee['utilisateur_id'] = (int) $data['utilisateur_id'];
+        }
+
+        if (isset($data['note']) && is_string($data['note'])) {
+            $normalisee['note'] = $data['note'];
+        }
+
+        return $normalisee;
     }
 }

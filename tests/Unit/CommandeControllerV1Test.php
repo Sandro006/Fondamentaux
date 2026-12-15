@@ -51,6 +51,9 @@ final class CommandeControllerV1Test extends TestCase
         ]);
     }
 
+    /**
+     * @return CommandeModel&\PHPUnit\Framework\MockObject\MockObject
+     */
     private function creerModel(): CommandeModel
     {
         return $this->getMockBuilder(CommandeModel::class)
