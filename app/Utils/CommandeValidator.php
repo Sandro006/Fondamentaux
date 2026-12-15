@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Utils;
 
+use App\Model\CommandeModel;
+
 /**
  * Server-side validation rules for client orders (commandes) and order lines.
  */
@@ -26,17 +28,11 @@ final class CommandeValidator
      */
     public function validerCommande(array $donnees): array
     {
-        $erreurs = [];
-
-        $errClient = $this->validerClientId($donnees['client_id'] ?? null);
-        if ($errClient !== null) {
-            $erreurs['client_id'] = $errClient;
-        }
-
-        $errNote = $this->validerNote($donnees['note'] ?? null);
-        if ($errNote !== null) {
-            $erreurs['note'] = $errNote;
-        }
+        // Règles communes avec l'API v1 : une seule source de vérité.
+        $erreurs = CommandeModel::valider([
+            'client_id' => $donnees['client_id'] ?? null,
+            'note' => $donnees['note'] ?? null,
+        ]);
 
         $lignes = isset($donnees['lignes']) && is_array($donnees['lignes']) ? $donnees['lignes'] : [];
         $erreursLignes = $this->validerLignes($lignes);
@@ -45,20 +41,6 @@ final class CommandeValidator
         }
 
         return $erreurs;
-    }
-
-    /**
-     * @param mixed $clientId
-     */
-    public function validerClientId($clientId): ?string
-    {
-        $id = self::normaliserEntierStrictPositif($clientId);
-        if ($id === null) {
-            $brut = is_scalar($clientId) ? trim((string) $clientId) : '';
-            return $brut === '' ? Messages::COMMANDE_CLIENT_REQUIS : Messages::COMMANDE_CLIENT_INVALIDE;
-        }
-
-        return null;
     }
 
     /**
@@ -109,26 +91,6 @@ final class CommandeValidator
 
         if ($valeur > self::QUANTITE_MAX) {
             return Messages::COMMANDE_QUANTITE_TROP_ELEVEE;
-        }
-
-        return null;
-    }
-
-    /**
-     * @param mixed $note
-     */
-    public function validerNote($note): ?string
-    {
-        if ($note === null) {
-            return null;
-        }
-
-        if (!is_string($note)) {
-            return Messages::COMMANDE_NOTE_TROP_LONGUE;
-        }
-
-        if (mb_strlen(trim($note), 'UTF-8') > self::NOTE_MAX) {
-            return Messages::COMMANDE_NOTE_TROP_LONGUE;
         }
 
         return null;

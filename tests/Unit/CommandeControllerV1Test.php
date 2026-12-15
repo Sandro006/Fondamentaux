@@ -152,12 +152,12 @@ final class CommandeControllerV1Test extends TestCase
         (new CommandeControllerV1($app, new Reponse($app), $model))->creer();
     }
 
-    public function testCreerRefuseLesChampsObligatoiresManquants(): void
+    public function testCreerRefuseLesChampsInvalides(): void
     {
         $app = $this->creerApp(
-            $this->creerRequete('POST', '/api/v1/commandes', '{"client_id":1}'),
+            $this->creerRequete('POST', '/api/v1/commandes', '{"client_id":0,"date_commande":"15/12/2026","statut_id":0}'),
             new Response(),
-            ['erreur' => 'Champs obligatoires manquants : date_commande, statut_id'],
+            ['erreur' => 'client_id : Le client sélectionné est invalide ou supprimé. ; date_commande : date au format AAAA-MM-JJ attendue ; statut_id : Le statut demandé est invalide.'],
             400
         );
 

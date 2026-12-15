@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Model;
 
+use App\Utils\CommandeValidator;
+use App\Utils\Messages;
 use flight\database\SimplePdo;
 use PDO;
 
@@ -108,5 +110,46 @@ class CommandeModel
         $stmt = $this->db->runQuery('DELETE FROM commandes WHERE id = ?', [$id]);
 
         return $stmt->rowCount() > 0;
+    }
+
+    /**
+     * Règles partagées entre le formulaire web et l'API v1.
+     *
+     * client_id est toujours obligatoire. date_commande et statut_id ne sont
+     * contrôlés que si la clé est fournie : l'API les envoie toujours, tandis
+     * que le formulaire web laisse le dépôt choisir la date et le statut.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, string> champ => message
+     */
+    public static function valider(array $data): array
+    {
+        $erreurs = [];
+
+        if (CommandeValidator::normaliserEntierStrictPositif($data['client_id'] ?? null) === null) {
+            $brut = isset($data['client_id']) && is_scalar($data['client_id']) ? trim((string) $data['client_id']) : '';
+            $erreurs['client_id'] = $brut === '' ? Messages::COMMANDE_CLIENT_REQUIS : Messages::COMMANDE_CLIENT_INVALIDE;
+        }
+
+        if (array_key_exists('date_commande', $data)) {
+            $date = is_string($data['date_commande']) ? trim($data['date_commande']) : '';
+            if (preg_match('/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$/', $date) !== 1) {
+                $erreurs['date_commande'] = 'date au format AAAA-MM-JJ attendue';
+            }
+        }
+
+        if (array_key_exists('statut_id', $data)) {
+            if (CommandeValidator::normaliserEntierStrictPositif($data['statut_id'] ?? null) === null) {
+                $erreurs['statut_id'] = Messages::COMMANDE_STATUT_INVALIDE;
+            }
+        }
+
+        if (array_key_exists('note', $data) && $data['note'] !== null) {
+            if (!is_string($data['note']) || mb_strlen(trim($data['note']), 'UTF-8') > CommandeValidator::NOTE_MAX) {
+                $erreurs['note'] = Messages::COMMANDE_NOTE_TROP_LONGUE;
+            }
+        }
+
+        return $erreurs;
     }
 }

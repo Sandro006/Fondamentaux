@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Model\CommandeModel;
+use App\Utils\Messages;
 use flight\database\SimplePdo;
 use PHPUnit\Framework\TestCase;
 
@@ -57,6 +58,40 @@ final class CommandeModelTest extends TestCase
         $this->assertSame([], $commandes);
         // L'API renvoie ce tableau vide tel quel : "[]" est un JSON valide.
         $this->assertSame('[]', json_encode($commandes));
+    }
+
+    public function testValiderAccepteUneCommandeComplete(): void
+    {
+        $erreurs = CommandeModel::valider([
+            'client_id' => 1,
+            'date_commande' => '2026-12-15 10:00:00',
+            'statut_id' => 1,
+            'note' => 'Urgent',
+        ]);
+
+        $this->assertSame([], $erreurs);
+    }
+
+    public function testValiderRefuseLesChampsInvalides(): void
+    {
+        $erreurs = CommandeModel::valider([
+            'client_id' => 0,
+            'date_commande' => '15/12/2026',
+            'statut_id' => 0,
+            'note' => str_repeat('a', 256),
+        ]);
+
+        $this->assertArrayHasKey('client_id', $erreurs);
+        $this->assertArrayHasKey('date_commande', $erreurs);
+        $this->assertArrayHasKey('statut_id', $erreurs);
+        $this->assertArrayHasKey('note', $erreurs);
+    }
+
+    public function testValiderExigeLeClientEtIgnoreLesChampsAbsents(): void
+    {
+        $erreurs = CommandeModel::valider([]);
+
+        $this->assertSame(['client_id' => Messages::COMMANDE_CLIENT_REQUIS], $erreurs);
     }
 
     public function testTrouverRetourneLaCommandeOuNull(): void

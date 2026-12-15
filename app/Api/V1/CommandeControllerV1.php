@@ -58,9 +58,9 @@ final class CommandeControllerV1
             return;
         }
 
-        $erreur = $this->champsObligatoiresManquants($data);
-        if ($erreur !== null) {
-            $this->reponse->erreur($erreur, 400);
+        $erreurs = $this->valider($data);
+        if ($erreurs !== []) {
+            $this->reponse->erreur($this->formaterErreurs($erreurs), 400);
             return;
         }
 
@@ -85,9 +85,9 @@ final class CommandeControllerV1
             return;
         }
 
-        $erreur = $this->champsObligatoiresManquants($data);
-        if ($erreur !== null) {
-            $this->reponse->erreur($erreur, 400);
+        $erreurs = $this->valider($data);
+        if ($erreurs !== []) {
+            $this->reponse->erreur($this->formaterErreurs($erreurs), 400);
             return;
         }
 
@@ -126,25 +126,38 @@ final class CommandeControllerV1
     }
 
     /**
-     * Minimal presence check; the shared model validation arrives in partie 5.
+     * Same rules as the web form (CommandeModel::valider).
      *
      * @param array<string, mixed> $data
+     * @return array<string, string>
      */
-    private function champsObligatoiresManquants(array $data): ?string
+    private function valider(array $data): array
     {
-        $manquants = [];
-        foreach (['client_id', 'date_commande', 'statut_id'] as $champ) {
-            if (!isset($data[$champ]) || $data[$champ] === '') {
-                $manquants[] = $champ;
-            }
-        }
-
-        return $manquants === [] ? null : 'Champs obligatoires manquants : ' . implode(', ', $manquants);
+        return CommandeModel::valider([
+            'client_id' => $data['client_id'] ?? null,
+            'date_commande' => $data['date_commande'] ?? null,
+            'statut_id' => $data['statut_id'] ?? null,
+            'note' => $data['note'] ?? null,
+        ]);
     }
 
     /**
-     * Casts the request payload to the shape expected by CommandeModel.
-     * Field-by-field validation arrives in partie 5.
+     * v1 error format: one plain message, "champ : message".
+     *
+     * @param array<string, string> $erreurs
+     */
+    private function formaterErreurs(array $erreurs): string
+    {
+        $messages = [];
+        foreach ($erreurs as $champ => $message) {
+            $messages[] = $champ . ' : ' . $message;
+        }
+
+        return implode(' ; ', $messages);
+    }
+
+    /**
+     * Casts the validated request payload to the shape expected by CommandeModel.
      *
      * @param array<string, mixed> $data
      * @return array{client_id: int, date_commande: string, statut_id: int, utilisateur_id?: int|null, note?: string|null}
