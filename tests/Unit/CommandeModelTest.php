@@ -36,6 +36,15 @@ final class CommandeModelTest extends TestCase
                 note TEXT
             )'
         );
+        $this->db->exec(
+            'CREATE TABLE lignes_commande (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                commande_id INTEGER NOT NULL,
+                produit_id INTEGER NOT NULL,
+                quantite INTEGER NOT NULL,
+                prix_unitaire REAL NOT NULL
+            )'
+        );
 
         $this->model = new CommandeModel($this->db);
     }
@@ -58,6 +67,43 @@ final class CommandeModelTest extends TestCase
         $this->assertSame([], $commandes);
         // L'API renvoie ce tableau vide tel quel : "[]" est un JSON valide.
         $this->assertSame('[]', json_encode($commandes));
+    }
+
+    public function testListerFiltreEtPagine(): void
+    {
+        $this->db->exec(
+            "INSERT INTO commandes (client_id, statut_id, date_commande) VALUES
+             (1, 1, '2026-12-15'), (1, 2, '2026-12-16'), (1, 2, '2026-12-17')"
+        );
+
+        $this->assertCount(3, $this->model->lister());
+        $this->assertCount(2, $this->model->lister('payee'));
+        $this->assertSame(3, $this->model->compter());
+        $this->assertSame(2, $this->model->compter('payee'));
+
+        $page2 = $this->model->lister(null, 1, 1);
+        $this->assertCount(1, $page2);
+        $this->assertSame(2, (int) $page2[0]['id']);
+    }
+
+    public function testTrouverCalculeLeTotalDesLignes(): void
+    {
+        $id = $this->model->creer([
+            'client_id' => 1,
+            'date_commande' => '2026-12-15',
+            'statut_id' => 1,
+        ]);
+        $this->db->exec(
+            "INSERT INTO lignes_commande (commande_id, produit_id, quantite, prix_unitaire)
+             VALUES ($id, 1, 2, 5000), ($id, 2, 1, 2500)"
+        );
+
+        $commande = $this->model->trouver($id);
+
+        if ($commande === null) {
+            $this->fail('La commande devrait être trouvée.');
+        }
+        $this->assertSame(12500.0, (float) $commande['total']);
     }
 
     public function testValiderAccepteUneCommandeComplete(): void

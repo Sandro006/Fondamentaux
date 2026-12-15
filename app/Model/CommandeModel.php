@@ -20,14 +20,36 @@ class CommandeModel
     }
 
     /**
+     * Les paramètres sont facultatifs : sans argument, le comportement reste
+     * celui de la v1 (toutes les commandes, dans l'ordre des id).
+     *
+     * @param string|null $statut Libellé du statut (ex. "payee")
+     * @param int|null $limite Nombre de lignes (null = tout)
+     * @param int $decalage Offset de pagination
      * @return list<array<string, mixed>>
      */
-    public function lister(): array
+    public function lister(?string $statut = null, ?int $limite = null, int $decalage = 0): array
     {
-        $stmt = $this->db->runQuery(
-            'SELECT c.*, s.libelle AS statut
-             FROM commandes c JOIN statuts_commande s ON s.id = c.statut_id ORDER BY c.id'
-        );
+        $params = [];
+        $sql = 'SELECT c.*, s.libelle AS statut,
+                       COALESCE((SELECT SUM(l.quantite * l.prix_unitaire)
+                                 FROM lignes_commande l WHERE l.commande_id = c.id), 0) AS total
+                FROM commandes c
+                JOIN statuts_commande s ON s.id = c.statut_id';
+
+        if ($statut !== null && $statut !== '') {
+            $sql .= ' WHERE s.libelle = ?';
+            $params[] = $statut;
+        }
+
+        $sql .= ' ORDER BY c.id';
+
+        if ($limite !== null && $limite > 0) {
+            // Entiers déjà typés et bornés : aucune entrée brute concaténée.
+            $sql .= ' LIMIT ' . $limite . ' OFFSET ' . max(0, $decalage);
+        }
+
+        $stmt = $this->db->runQuery($sql, $params);
 
         /** @var list<array<string, mixed>> $rows */
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -36,12 +58,35 @@ class CommandeModel
     }
 
     /**
+     * Nombre de commandes, éventuellement filtrées par libellé de statut.
+     */
+    public function compter(?string $statut = null): int
+    {
+        $params = [];
+        $sql = 'SELECT COUNT(*)
+                FROM commandes c
+                JOIN statuts_commande s ON s.id = c.statut_id';
+
+        if ($statut !== null && $statut !== '') {
+            $sql .= ' WHERE s.libelle = ?';
+            $params[] = $statut;
+        }
+
+        return (int) $this->db->runQuery($sql, $params)->fetchColumn();
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public function trouver(int $id): ?array
     {
         $stmt = $this->db->runQuery(
-            'SELECT c.*, s.libelle AS statut FROM commandes c JOIN statuts_commande s ON s.id = c.statut_id WHERE c.id = ?',
+            'SELECT c.*, s.libelle AS statut,
+                    COALESCE((SELECT SUM(l.quantite * l.prix_unitaire)
+                              FROM lignes_commande l WHERE l.commande_id = c.id), 0) AS total
+             FROM commandes c
+             JOIN statuts_commande s ON s.id = c.statut_id
+             WHERE c.id = ?',
             [$id]
         );
 

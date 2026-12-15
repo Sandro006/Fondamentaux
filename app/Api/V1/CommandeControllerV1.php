@@ -28,7 +28,12 @@ final class CommandeControllerV1
 
     public function lister(): void
     {
-        $this->reponse->ok($this->model->lister());
+        $commandes = array_map(
+            [CommandePresenterV1::class, 'presenter'],
+            $this->model->lister()
+        );
+
+        $this->reponse->ok($commandes);
     }
 
     /**
@@ -48,7 +53,7 @@ final class CommandeControllerV1
             return;
         }
 
-        $this->reponse->ok($commande);
+        $this->reponse->ok(CommandePresenterV1::presenter($commande));
     }
 
     public function creer(): void
@@ -66,7 +71,9 @@ final class CommandeControllerV1
 
         $id = $this->model->creer($this->normaliser($data));
         $this->app->response()->header('Location', '/api/v1/commandes/' . $id);
-        $this->reponse->ok($this->model->trouver($id), 201);
+
+        $commande = $this->model->trouver($id);
+        $this->reponse->ok($commande === null ? null : CommandePresenterV1::presenter($commande), 201);
     }
 
     /**
@@ -92,7 +99,10 @@ final class CommandeControllerV1
         }
 
         $this->model->modifier($commandeId, $this->normaliser($data));
-        $this->reponse->ok($this->model->trouver($commandeId));
+
+        /** @var array<string, mixed> $commande */
+        $commande = $this->model->trouver($commandeId);
+        $this->reponse->ok(CommandePresenterV1::presenter($commande));
     }
 
     /**

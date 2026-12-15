@@ -36,6 +36,22 @@ final class Reponse
     }
 
     /**
+     * Format d'erreur structuré de la v2.
+     *
+     * @param array<string, string> $champs
+     */
+    public function erreurDetaillee(string $code, string $message, array $champs = [], int $httpCode = 400): void
+    {
+        $this->app->json([
+            'erreur' => [
+                'code' => $code,
+                'message' => $message,
+                'champs' => (object) $champs,
+            ],
+        ], $httpCode);
+    }
+
+    /**
      * JSON 404 used when no route matches an /api URL.
      */
     public function routeIntrouvable(): void
