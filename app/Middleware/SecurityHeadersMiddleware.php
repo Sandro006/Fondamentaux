@@ -12,11 +12,11 @@ use Tracy\Debugger;
  */
 class SecurityHeadersMiddleware
 {
-    /** @var Engine */
+    /** @var Engine<object> */
     private $app;
 
     /**
-     * @param Engine $app
+     * @param Engine<object> $app
      */
     public function __construct(Engine $app)
     {
