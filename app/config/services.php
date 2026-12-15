@@ -14,6 +14,7 @@
  * the raw array and no $app. Skip full wiring in that CLI context.
  */
 
+use App\Api\Reponse;
 use App\Service\LogMailer;
 use App\Service\Mailer;
 use App\Utils\Config;
@@ -151,8 +152,8 @@ $renderErreurHtml = static function (int $code, string $message) use ($app): voi
 
 $app->map('notFound', function () use ($app, $renderErreurHtml): void {
     $url = (string) $app->request()->url;
-    if (strpos($url, '/api/') === 0 || $url === '/api') {
-        $app->_notFound();
+    if (Reponse::urlEstApi($url)) {
+        (new Reponse($app))->routeIntrouvable();
         return;
     }
 

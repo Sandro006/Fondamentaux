@@ -34,4 +34,21 @@ final class Reponse
     {
         $this->app->json(['erreur' => $message], $code);
     }
+
+    /**
+     * JSON 404 used when no route matches an /api URL.
+     */
+    public function routeIntrouvable(): void
+    {
+        $this->erreur('Route introuvable', 404);
+    }
+
+    /**
+     * True for /api and /api/... so unknown API URLs answer in JSON instead
+     * of the HTML 404 page. strpos() keeps PHP 7.4 compatibility.
+     */
+    public static function urlEstApi(string $url): bool
+    {
+        return $url === '/api' || strpos($url, '/api/') === 0;
+    }
 }

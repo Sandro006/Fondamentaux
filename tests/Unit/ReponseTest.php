@@ -38,4 +38,29 @@ final class ReponseTest extends TestCase
 
         (new Reponse($app))->erreur('Commande introuvable', 404);
     }
+
+    public function testRouteIntrouvableEnvoie404Json(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['json'])
+            ->getMock();
+
+        $app->expects($this->once())
+            ->method('json')
+            ->with(['erreur' => 'Route introuvable'], 404);
+
+        (new Reponse($app))->routeIntrouvable();
+    }
+
+    public function testUrlEstApi(): void
+    {
+        $this->assertTrue(Reponse::urlEstApi('/api'));
+        $this->assertTrue(Reponse::urlEstApi('/api/'));
+        $this->assertTrue(Reponse::urlEstApi('/api/v1/commandes'));
+        $this->assertTrue(Reponse::urlEstApi('/api/v9/commandes'));
+        $this->assertFalse(Reponse::urlEstApi('/commandes'));
+        $this->assertFalse(Reponse::urlEstApi('/apiculture'));
+        $this->assertFalse(Reponse::urlEstApi('/'));
+    }
 }
